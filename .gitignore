@@ -51,6 +51,8 @@ nodes*.conf
 tests/cluster/tmp/*
 tests/rdma/rdma-test
 tags
+go-rdma/server
+go-rdma/client
 build/
 build-debug/
 build-release/
@@ -58,4 +60,3 @@ cmake-build-debug/
 cmake-build-release/
 __pycache__
 src/unit/.flags
-go-rdma
