@@ -1,4 +1,4 @@
-module github.com/valkey-io/go-rdma
+module github.com/aierui/go-rdma
 
 go 1.21
 

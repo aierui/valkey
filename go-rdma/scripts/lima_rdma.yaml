@@ -1,0 +1,69 @@
+# Lima VM for running go-rdma integration tests on macOS.
+#
+# Usage:
+#   brew install lima
+#   limactl start scripts/lima_rdma.yaml
+#   limactl shell rdma
+#   # Inside VM:
+#   cd /Users/<you>/...../go-rdma
+#   sudo bash scripts/setup_rxe.sh
+#   go test -v -tags integration ./rdma/
+#
+# Requires macOS 13+ with Apple Virtualization.framework (vmType: vz).
+# On older Macs replace `vmType: vz` with `vmType: qemu`.
+
+vmType: vz
+os: Linux
+arch: host
+
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+
+cpus: 4
+memory: "4GiB"
+disk: "20GiB"
+
+mounts:
+  - location: "~"
+    writable: true
+  - location: "/tmp/lima"
+    writable: true
+
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -e
+      # Go toolchain
+      GOVERSION=1.21.10
+      ARCH=$(uname -m)
+      if [ "$ARCH" = "aarch64" ]; then GOARCH=arm64; else GOARCH=amd64; fi
+      curl -fsSL "https://go.dev/dl/go${GOVERSION}.linux-${GOARCH}.tar.gz" \
+          | tar -C /usr/local -xz
+      ln -sf /usr/local/go/bin/go  /usr/local/bin/go
+      ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+
+      # RDMA userspace + kernel module support
+      apt-get update -qq
+      apt-get install -y --no-install-recommends \
+          libibverbs-dev librdmacm-dev rdma-core iproute2 kmod
+
+  - mode: system
+    script: |
+      #!/bin/bash
+      # Ubuntu 22.04's default kernel ships rdma_rxe; load it at boot.
+      modprobe rdma_rxe || true
+      # Attach to the first non-loopback interface.
+      IFACE=$(ip route show default 2>/dev/null | awk '/default/{print $5}' | head -1)
+      if [ -n "$IFACE" ]; then
+          rdma link add rxe0 type rxe netdev "$IFACE" 2>/dev/null || true
+      fi
+
+probes:
+  - script: |
+      #!/bin/bash
+      command -v go >/dev/null && go version
+    hint: "Waiting for Go installation to complete"

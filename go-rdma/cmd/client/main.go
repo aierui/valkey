@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/valkey-io/go-rdma/rdma"
+	"github.com/aierui/go-rdma/rdma"
 )
 
 var (

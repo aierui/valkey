@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/valkey-io/go-rdma/rdma"
+	"github.com/aierui/go-rdma/rdma"
 )
 
 func echoServer(t *testing.T, addr string) (net.Listener, string) {
